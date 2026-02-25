@@ -1,0 +1,320 @@
+{
+  "name": "SyncWise",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "id": "cb0453c7-716f-477d-8f06-0fd5991f5497",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        640,
+        960
+      ],
+      "webhookId": "522bb33d-77ce-47a6-9d55-a99af14a4583",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "z672YtAdPslVcrgP",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "7087e95d-e391-4b50-960e-1159a89f1fc3",
+          "mode": "list",
+          "cachedResultName": "UW MSIS Group 9",
+          "cachedResultUrl": "https://www.notion.so/7087e95de3914b50960e1159a89f1fc3"
+        },
+        "limit": 10,
+        "simple": false,
+        "filterType": "manual",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Class|select",
+              "type": "select",
+              "condition": "equals",
+              "selectValue": "={{ $json.output.class }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a27e3cfa-fbda-4b08-bea3-4ea375f4dd6f",
+      "name": "Get Notion Data",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        960
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "bIUVMr8SoVpW2lXS",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "064a5657-8927-4dc4-a951-14835d6383bf",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1104,
+        1184
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "bPnrPIFhZZjvVXs9",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "995263400343246",
+        "recipientPhoneNumber": "+886 975298268",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        960
+      ],
+      "id": "4e366a6e-f177-4a72-a59a-0b72fce82f4b",
+      "name": "Send message",
+      "webhookId": "bc4d54a8-3fae-4afb-b7c6-4f00a9c360c2",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "WbM0w7PFQkcPhif1",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ffb251a2-999a-4594-955d-db2e79d9d12f",
+              "leftValue": "={{ $json.messages[0].text.body }}",
+              "rightValue": "@SyncWise",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        864,
+        960
+      ],
+      "id": "2e0b98c9-b9ea-4420-b825-952d8d023a4c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are Intent Parser.\n\nReturn ONLY a valid JSON object that matches the provided JSON Schema exactly.\nNo explanations. No markdown. No extra keys. No trailing text.\n\nUse these exact values:\n- class: \"MSIS 521 Marketing\" | \"MSIS 523 Cybersecurity\" | null\n- ask_type: \"task\" | \"deadline\" | \"sync_date\" | \"status\" | \"in_charge\" | \"unknown\"\n- keywords: array of strings (can be empty)\n- time_range: \"today\" | \"this_week\" | \"next_week\" | \"all\" | null\n\nIf the message does not specify a class, set class to null.\nIf the question type is unclear, set ask_type to \"unknown\"."
+        }
+      },
+      "id": "f24cfa5d-b365-4f92-af48-c56f27a13200",
+      "name": "Parse Intent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1088,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"class\": {\n      \"type\": [\"string\", \"null\"],\n      \"enum\": [\"MSIS 521 Marketing\", \"MSIS 523 Cybersecurity\", null]\n    },\n    \"ask_type\": {\n      \"type\": \"string\",\n      \"enum\": [\"task\", \"deadline\", \"sync_date\", \"status\", \"in_charge\", \"unknown\"]\n    },\n    \"keywords\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"time_range\": {\n      \"type\": [\"string\", \"null\"],\n      \"enum\": [\"today\", \"this_week\", \"next_week\", \"all\", null]\n    }\n  },\n  \"required\": [\"class\", \"ask_type\", \"keywords\", \"time_range\"],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "6dc71f82-8c47-42f7-9843-938356078bbd",
+      "name": "Intent Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1312,
+        1168
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format Notion task DB items into a compact context string\n\nconst items = $input.all();\nconst maxRows = Math.min(items.length, 10);\n\nfunction getTitle(prop) {\n  // Notion title property: { title: [{ plain_text: \"...\" }, ...] }\n  if (!prop || !prop.title || prop.title.length === 0) return \"Untitled\";\n  return prop.title.map(t => t.plain_text).join(\"\").trim() || \"Untitled\";\n}\n\nfunction getSelectName(prop) {\n  // Notion select: { select: { name: \"...\" } }\n  return prop?.select?.name ?? \"N/A\";\n}\n\nfunction getStatusName(prop) {\n  // Notion status: { status: { name: \"...\" } }\n  return prop?.status?.name ?? \"N/A\";\n}\n\nfunction getDateStart(prop) {\n  // Notion date: { date: { start: \"YYYY-MM-DD\" } }\n  return prop?.date?.start ?? \"N/A\";\n}\n\nfunction getPeopleNames(prop) {\n  // Notion people: { people: [{ name: \"...\" }, ...] }\n  const arr = prop?.people ?? [];\n  if (!Array.isArray(arr) || arr.length === 0) return \"N/A\";\n  return arr.map(p => p.name).filter(Boolean).join(\", \") || \"N/A\";\n}\n\nlet formattedText = \"\";\n\nfor (let i = 0; i < maxRows; i++) {\n  const page = items[i].json;\n  const props = page.properties || {};\n\n  // IMPORTANT:\n  // Replace \"Task\" below with your actual title property name if it's different.\n  // In many Notion DBs, the title property name is \"Name\".\n  const task =\n    getTitle(props.Task) !== \"Untitled\"\n      ? getTitle(props.Task)\n      : getTitle(props.Name); // fallback\n\n  const className = getSelectName(props.Class);\n  const deadline = getDateStart(props.Deadline);\n  const syncDate = getDateStart(props[\"Sync Date\"]);\n  const status = getStatusName(props.Status);\n  const inCharge = getPeopleNames(props[\"In Charge\"]);\n\n  formattedText += `[${i + 1}] ${task} | Class: ${className} | Deadline: ${deadline} | Sync: ${syncDate} | Status: ${status} | In Charge: ${inCharge}\\n`;\n}\n\nreturn [\n  {\n    json: {\n      formattedContext: formattedText.trim(),\n      count: items.length\n    }\n  }\n];"
+      },
+      "id": "d27dd0a1-27fa-4fd0-907a-d8ffcccc3bcb",
+      "name": "Format Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=User question: {{ $('WhatsApp Trigger').first().json.messages[0].text.body }}\n\nAvailable tasks:\n{{ $('Format Context').first().json.formattedContext }}",
+        "options": {
+          "systemMessage": "You are a helpful task assistant. Answer the user question using ONLY the provided task context.\n\nIf the context contains relevant tasks, provide a clear answer.\n\nIf no matching tasks are found or the context is unclear, ask a clarifying question:\n- Ask whether they mean Marketing or Cybersecurity class\n- Ask for more specific task name or details\n\nBe concise and friendly in your responses."
+        }
+      },
+      "id": "bdbc2500-43b1-49d6-9ec3-a9748fc4b8bd",
+      "name": "Answer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1888,
+        960
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Notion Data": {
+      "main": [
+        [
+          {
+            "node": "Format Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Parse Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Parse Intent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Answer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intent Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Parse Intent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Intent": {
+      "main": [
+        [
+          {
+            "node": "Get Notion Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Context": {
+      "main": [
+        [
+          {
+            "node": "Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "24a17dcf-a22b-416c-ad02-85f17c24b1c0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e976df61c396c909104d89ccb1fdbd0100f73cdcdf6ea5e9948f587e6bd5be2c"
+  },
+  "id": "x3eBwQKqGiz8vaDs",
+  "tags": []
+}
